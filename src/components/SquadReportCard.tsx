@@ -1,5 +1,6 @@
-import { RotateCcw, Trophy, Users } from 'lucide-react';
+import { Crown, RotateCcw, Trophy, Users } from 'lucide-react';
 import {
+  DIFFICULTIES,
   GameRunSummary,
   SQUAD_BY_ID,
   SQUAD_MEMBERS,
@@ -21,33 +22,48 @@ export function SquadReportCard({
   const hero = SQUAD_BY_ID[summary.heroId];
   const nemesis = SQUAD_BY_ID[summary.nemesisId];
   const award = getFunnyAwardTitle(summary);
+  const diffLabel = DIFFICULTIES[summary.difficulty].label;
   const roastQuote =
     nemesis.roastQuotes[summary.score % nemesis.roastQuotes.length];
 
+  const modeTitle =
+    summary.mode === 'brawl'
+      ? 'Squad Brawl 1v1'
+      : summary.mode === 'havoc'
+        ? 'Hostel Shooter Havoc'
+        : 'Whack-a-Bro Blitz';
+
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 py-8">
-      <div className="bg-[#192033] border border-slate-700/80 rounded-2xl p-6 sm:p-8 space-y-6">
+    <div className="w-full max-w-3xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
+      <div className="arcade-panel rounded-2xl p-5 sm:p-8 space-y-6">
         {/* Top Award Banner */}
-        <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-5 pb-6 border-b border-slate-700/70">
-          <div className="flex items-center gap-4">
-            <FaceAvatar member={hero} size="lg" />
+        <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-5 pb-6 border-b-2 border-slate-700/70">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4">
+            <div className="relative">
+              <FaceAvatar member={hero} size="lg" />
+              {summary.victory && (
+                <div className="absolute -top-3 -right-2 w-8 h-8 rounded-full bg-amber-400 border-2 border-slate-950 flex items-center justify-center">
+                  <Crown className="w-4 h-4 text-slate-950" />
+                </div>
+              )}
+            </div>
             <div>
-              <div className="text-xs text-amber-400 font-semibold">
-                {summary.mode === 'havoc' ? 'Hostel Havoc Report Card' : 'Whack-a-Bro Blitz Report Card'}
-                {summary.isNewBest ? ' · New Personal Best' : ''}
+              <div className="text-xs text-amber-400 font-bold">
+                {modeTitle} · {diffLabel}
+                {summary.isNewBest ? ' · New Best Score' : ''}
               </div>
-              <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F5F2EB] mt-0.5">
+              <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F5F2EB] mt-1">
                 {award.title}
               </h2>
-              <p className="text-sm text-slate-400 mt-1 max-w-md">
+              <p className="text-sm text-slate-300 mt-1 max-w-md">
                 {award.subtitle}
               </p>
             </div>
           </div>
 
-          <div className="text-center sm:text-right shrink-0">
-            <div className="text-xs text-slate-400">Final Score</div>
-            <div className="font-mono font-extrabold text-4xl tabular-nums text-amber-400">
+          <div className="text-center sm:text-right shrink-0 bg-[#101420] border-2 border-slate-700 rounded-xl px-5 py-3">
+            <div className="text-xs text-slate-400 font-semibold">Final Score</div>
+            <div className="font-mono font-extrabold text-3xl sm:text-4xl tabular-nums text-amber-400">
               {summary.score.toLocaleString()}
             </div>
             <div className="text-xs font-mono tabular-nums text-slate-400 mt-1 flex items-center justify-center sm:justify-end gap-1.5">
@@ -57,54 +73,56 @@ export function SquadReportCard({
           </div>
         </div>
 
-        {/* Clean Key Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-[#111520] rounded-xl p-3.5 border border-slate-800">
+        {/* Key Stats Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="bg-[#101420] rounded-xl p-3.5 border-2 border-slate-800">
             <div className="text-xs text-slate-400">Max Combo</div>
-            <div className="font-mono font-bold text-xl tabular-nums text-[#F5F2EB] mt-0.5">
+            <div className="font-mono font-extrabold text-xl tabular-nums text-amber-300 mt-0.5">
               {summary.maxCombo}x
             </div>
           </div>
-          <div className="bg-[#111520] rounded-xl p-3.5 border border-slate-800">
-            <div className="text-xs text-slate-400">Total Bonks</div>
-            <div className="font-mono font-bold text-xl tabular-nums text-[#F5F2EB] mt-0.5">
+          <div className="bg-[#101420] rounded-xl p-3.5 border-2 border-slate-800">
+            <div className="text-xs text-slate-400">Hits & Bonks</div>
+            <div className="font-mono font-extrabold text-xl tabular-nums text-[#F5F2EB] mt-0.5">
               {summary.totalBonks}
             </div>
           </div>
-          <div className="bg-[#111520] rounded-xl p-3.5 border border-slate-800">
-            <div className="text-xs text-slate-400">Snacks & Tiaras</div>
-            <div className="font-mono font-bold text-xl tabular-nums text-[#F5F2EB] mt-0.5">
-              {summary.snacksCollected}
+          <div className="bg-[#101420] rounded-xl p-3.5 border-2 border-slate-800">
+            <div className="text-xs text-slate-400">
+              {summary.mode === 'brawl' ? 'KOs Scored' : 'Loot Grabbed'}
+            </div>
+            <div className="font-mono font-extrabold text-xl tabular-nums text-[#F5F2EB] mt-0.5">
+              {summary.mode === 'brawl' ? `${summary.roundsWon ?? 0}/4` : summary.snacksCollected}
             </div>
           </div>
-          <div className="bg-[#111520] rounded-xl p-3.5 border border-slate-800">
-            <div className="text-xs text-slate-400">Time Survived</div>
-            <div className="font-mono font-bold text-xl tabular-nums text-[#F5F2EB] mt-0.5">
+          <div className="bg-[#101420] rounded-xl p-3.5 border-2 border-slate-800">
+            <div className="text-xs text-slate-400">Time</div>
+            <div className="font-mono font-extrabold text-xl tabular-nums text-[#F5F2EB] mt-0.5">
               {summary.survivalSeconds}s
             </div>
           </div>
         </div>
 
-        {/* All 5 Friends Bonk Breakdown */}
-        <div className="space-y-3">
+        {/* All 5 Friends Breakdown */}
+        <div className="space-y-2.5">
           <h3 className="font-display font-bold text-sm text-slate-300">
-            Squad Bonk Tally
+            Squad Damage & Bonk Tally
           </h3>
-          <div className="grid grid-cols-5 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
             {SQUAD_MEMBERS.map((member) => {
               const count = summary.bonksByFriend[member.id] ?? 0;
-              const isHero = member.id === summary.heroId && summary.mode === 'havoc';
+              const isHero = member.id === summary.heroId && summary.mode !== 'whack';
               return (
                 <div
                   key={member.id}
-                  className="bg-[#111520] border border-slate-800 rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5"
+                  className="bg-[#101420] border-2 border-slate-800 rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5"
                 >
                   <FaceAvatar member={member} size="sm" />
-                  <div className="text-xs font-semibold text-[#F5F2EB] truncate w-full">
+                  <div className="text-xs font-bold text-[#F5F2EB] truncate w-full">
                     {member.name}
                   </div>
                   <div className="font-mono text-xs tabular-nums text-amber-400 font-bold">
-                    {isHero ? 'Hero' : `${count} bonks`}
+                    {isHero ? 'You' : `${count} hits`}
                   </div>
                 </div>
               );
@@ -112,31 +130,31 @@ export function SquadReportCard({
           </div>
         </div>
 
-        {/* Squad Roast Quote */}
-        <div className="bg-[#111520] border border-slate-800 rounded-xl p-4 flex items-center gap-4">
+        {/* Savage Squad Roast Box */}
+        <div className="bg-[#101420] border-2 border-rose-500/40 rounded-xl p-4 flex items-center gap-4">
           <FaceAvatar member={nemesis} size="sm" />
-          <div className="text-sm text-slate-200 leading-relaxed">
+          <div className="text-sm text-slate-200 leading-relaxed font-medium">
             {roastQuote}
           </div>
         </div>
 
-        {/* Clear Action Row */}
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+        {/* Tactile Arcade Action Buttons */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-1">
           <button
             type="button"
             onClick={onBackToMenu}
-            className="px-5 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="arcade-btn-secondary min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Users className="w-4 h-4" />
-            Switch Character
+            Change Mode / Fighter
           </button>
           <button
             type="button"
             onClick={onPlayAgain}
-            className="px-6 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="arcade-btn-primary min-h-[44px] px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-extrabold text-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            Play Again
+            Rematch Now
           </button>
         </div>
       </div>

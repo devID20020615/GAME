@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Flame, RotateCcw, Timer } from 'lucide-react';
 import {
+  DIFFICULTIES,
+  Difficulty,
   GameRunSummary,
   SQUAD_BY_ID,
   SQUAD_MEMBERS,
@@ -11,6 +13,7 @@ import { FaceAvatar } from './FaceAvatar';
 
 interface WhackABroGameProps {
   heroId: SquadId;
+  difficulty: Difficulty;
   bestScore: number;
   onGameOver: (summary: GameRunSummary) => void;
   onExitToMenu: () => void;
@@ -64,16 +67,22 @@ function pickRandom<T>(arr: T[]): T {
 
 export function WhackABroGame({
   heroId,
+  difficulty,
   bestScore,
   onGameOver,
   onExitToMenu,
 }: WhackABroGameProps) {
+  const diffCfg = DIFFICULTIES[difficulty];
+  const onGameOverRef = useRef(onGameOver);
+  onGameOverRef.current = onGameOver;
   const [holes, setHoles] = useState<HoleSlot[]>(createEmptyHoles);
   const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
+  const timeLeftRef = useRef(ROUND_SECONDS);
+  timeLeftRef.current = timeLeft;
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [lastAnnouncement, setLastAnnouncement] = useState(
-    'Click friends to Bonk, feed Bhaskar, and avoid waking sleeping bros!'
+    'Slap pranksters, stuff samosas in Bhaskar’s mouth, and DO NOT wake sleeping bros!'
   );
 
   const statsRef = useRef({
@@ -115,11 +124,10 @@ export function WhackABroGame({
     setScore(0);
     setCombo(0);
     setLastAnnouncement(
-      'Click friends to Bonk, feed Bhaskar, and avoid waking sleeping bros!'
+      'Slap pranksters, stuff samosas in Bhaskar’s mouth, and DO NOT wake sleeping bros!'
     );
   }, []);
 
-  // Countdown clock
   useEffect(() => {
     const timer = window.setInterval(() => {
       setTimeLeft((prev) => {
@@ -129,8 +137,9 @@ export function WhackABroGame({
             statsRef.current.finished = true;
             soundFX.playSuper();
             const st = statsRef.current;
-            onGameOver({
+            onGameOverRef.current({
               mode: 'whack',
+              difficulty,
               heroId,
               score: st.score,
               bestScore: Math.max(bestScore, st.score),
@@ -149,14 +158,14 @@ export function WhackABroGame({
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [bestScore, heroId, onGameOver]);
+  }, [bestScore, difficulty, heroId]);
 
-  // Spawner & expiration tick
   useEffect(() => {
+    const tickMs = difficulty === 'hard' ? 190 : difficulty === 'medium' ? 230 : 270;
     const tick = window.setInterval(() => {
       if (statsRef.current.finished) return;
       const now = Date.now();
-      const isFever = timeLeft <= 12;
+      const isFever = timeLeftRef.current <= 12;
 
       setHoles((prev) => {
         const next = prev.map((slot) => {
@@ -174,37 +183,32 @@ export function WhackABroGame({
         });
 
         const activeCount = next.filter((h) => h.active && h.hitState === 'none').length;
-        const maxActive = isFever ? 4 : 3;
+        const maxActive = (isFever ? 4 : 3) + (difficulty === 'hard' ? 1 : 0);
 
-        if (activeCount < maxActive && Math.random() < (isFever ? 0.78 : 0.58)) {
+        if (activeCount < maxActive && Math.random() < (isFever ? 0.82 : 0.62)) {
           const empty = next.filter((h) => !h.active);
           if (empty.length > 0) {
             const chosen = pickRandom(empty);
             const roll = Math.random();
             let memberId: SquadId;
             let behavior: HoleBehavior;
-            let durationMs: number;
+            const speedDiv = diffCfg.speedMult;
+            let baseMs = isFever ? 1120 : 1520;
 
             if (roll < 0.17) {
-              // Bhaskar Mega-Yawn Samosa Feed!
               memberId = 'bhaskar';
               behavior = 'feed_bhaskar';
-              durationMs = isFever ? 1200 : 1550;
             } else if (roll < 0.3) {
-              // Abhilash Royal Tiara Bonus!
               memberId = 'abhilash';
               behavior = 'royal_abhilash';
-              durationMs = isFever ? 1100 : 1450;
-            } else if (roll < 0.45) {
-              // DO NOT WAKE sleeping trap (usually sideways Arnab or chill Bishal)
-              memberId = Math.random() < 0.7 ? 'arnab' : 'bishal';
+              baseMs = isFever ? 1050 : 1420;
+            } else if (roll < (difficulty === 'hard' ? 0.52 : 0.45)) {
+              memberId = Math.random() < 0.68 ? 'arnab' : 'bishal';
               behavior = 'dont_wake';
-              durationMs = isFever ? 1300 : 1650;
+              baseMs = isFever ? 1200 : 1600;
             } else {
-              // Classic slapstick BONK any of the 5 friends!
               memberId = pickRandom(SQUAD_MEMBERS).id;
               behavior = 'bonk';
-              durationMs = isFever ? 1150 : 1550;
             }
 
             next[chosen.index] = {
@@ -212,7 +216,7 @@ export function WhackABroGame({
               active: true,
               memberId,
               behavior,
-              expiresAt: now + durationMs,
+              expiresAt: now + Math.round(baseMs / speedDiv),
               hitState: 'none',
               reactionText: '',
               popupScore: '',
@@ -221,10 +225,10 @@ export function WhackABroGame({
         }
         return next;
       });
-    }, 260);
+    }, tickMs);
 
     return () => window.clearInterval(tick);
-  }, [timeLeft]);
+  }, [diffCfg.speedMult, difficulty]);
 
   const handleHoleClick = (slotIndex: number) => {
     if (statsRef.current.finished) return;
@@ -237,7 +241,7 @@ export function WhackABroGame({
       const member = SQUAD_BY_ID[slot.memberId];
       const st = statsRef.current;
       const now = Date.now();
-      const mult = isFever ? 2 : 1;
+      const mult = (isFever ? 2 : 1) * diffCfg.scoreMult;
 
       let hitState: 'bonked' | 'mistake' = 'bonked';
       let reactionText = '';
@@ -246,50 +250,49 @@ export function WhackABroGame({
       if (slot.behavior === 'dont_wake') {
         hitState = 'mistake';
         st.combo = 0;
-        st.score = Math.max(0, st.score - 150);
+        const pen = Math.round(150 * diffCfg.damageMult);
+        st.score = Math.max(0, st.score - pen);
         st.nemesisId = member.id;
         reactionText =
-          member.id === 'arnab'
-            ? 'LET ME SLEEP BRO!!'
-            : 'DO NOT DISTURB!!';
-        popupScore = '-150';
+          member.id === 'arnab' ? 'SAALE SONE DE NA!!' : 'DO NOT DISTURB KUTTE!!';
+        popupScore = `-${pen}`;
         soundFX.playHurt();
-        setLastAnnouncement(`Oops! You woke up ${member.name} (-150 pts)`);
+        setLastAnnouncement(`Oops! Woke up ${member.name} (-${pen} pts)`);
       } else if (slot.behavior === 'feed_bhaskar') {
         st.combo += 1;
         st.maxCombo = Math.max(st.maxCombo, st.combo);
         st.snacksCollected += 1;
         st.totalBonks += 1;
         st.bonksByFriend[member.id] += 1;
-        const pts = (220 + Math.min(st.combo, 10) * 15) * mult;
+        const pts = Math.round((220 + Math.min(st.combo, 10) * 15) * mult);
         st.score += pts;
-        reactionText = 'CHOMP!! MORE SAMOSAS!';
+        reactionText = 'GULP!! AUR SAMOSA LA!';
         popupScore = `+${pts}`;
         soundFX.playYawn();
-        setLastAnnouncement(`Fed Bhaskar mid-yawn! +${pts}`);
+        setLastAnnouncement(`Stuffed a samosa in Bhaskar's yawn! +${pts}`);
       } else if (slot.behavior === 'royal_abhilash') {
         st.combo += 1;
         st.maxCombo = Math.max(st.maxCombo, st.combo);
         st.snacksCollected += 1;
         st.totalBonks += 1;
         st.bonksByFriend[member.id] += 1;
-        const pts = (250 + Math.min(st.combo, 10) * 15) * mult;
+        const pts = Math.round((250 + Math.min(st.combo, 10) * 15) * mult);
         st.score += pts;
-        reactionText = 'ROYAL TIARA APPROVED!';
+        reactionText = 'SHAHI TIARA SALAAM!';
         popupScore = `+${pts}`;
         soundFX.playSuper();
-        setLastAnnouncement(`Paid Tiara Respect to Abhilash! +${pts}`);
+        setLastAnnouncement(`Paid Tiara Tax to Abhilash! +${pts}`);
       } else {
         st.combo += 1;
         st.maxCombo = Math.max(st.maxCombo, st.combo);
         st.totalBonks += 1;
         st.bonksByFriend[member.id] += 1;
-        const pts = (110 + Math.min(st.combo, 12) * 15) * mult;
+        const pts = Math.round((110 + Math.min(st.combo, 12) * 15) * mult);
         st.score += pts;
         reactionText = pickRandom(member.bonkQuotes);
         popupScore = `+${pts}`;
         soundFX.playBonk(st.combo);
-        setLastAnnouncement(`Bonked ${member.name}: "${reactionText}"`);
+        setLastAnnouncement(`Slapped ${member.name}: "${reactionText}"`);
       }
 
       setScore(st.score);
@@ -311,11 +314,12 @@ export function WhackABroGame({
 
   return (
     <div className="w-full max-w-[960px] mx-auto px-4 py-4 flex flex-col gap-4">
-      {/* Unobtrusive Top HUD */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-[#192033] border border-slate-700/70 rounded-xl px-5 py-3.5">
         <div className="flex items-center gap-6">
           <div>
-            <div className="text-xs text-slate-400">Score</div>
+            <div className="text-xs text-slate-400">
+              Score · {diffCfg.label} ({diffCfg.scoreMult}x)
+            </div>
             <div className="font-mono font-bold text-2xl tabular-nums text-amber-400 leading-tight">
               {score.toLocaleString()}
             </div>
@@ -345,7 +349,7 @@ export function WhackABroGame({
           {isFever && (
             <div className="flex items-center gap-1.5 text-sm font-display font-bold text-amber-300">
               <Flame className="w-4 h-4 text-rose-400" />
-              <span>3AM Fever 2x Points</span>
+              <span>3AM Fever 2x</span>
             </div>
           )}
           <button
@@ -366,12 +370,10 @@ export function WhackABroGame({
         </div>
       </div>
 
-      {/* Live Comedy Ticker */}
       <div className="text-sm text-slate-300 text-center min-h-[22px] font-medium">
         {lastAnnouncement}
       </div>
 
-      {/* 3x3 Hostel Windows / Spots Grid */}
       <div
         className={`grid grid-cols-3 gap-3 sm:gap-4 p-4 sm:p-5 rounded-2xl border transition-colors ${
           isFever
@@ -389,8 +391,11 @@ export function WhackABroGame({
             <button
               key={slot.index}
               type="button"
-              onClick={() => handleHoleClick(slot.index)}
-              className={`relative h-36 sm:h-44 rounded-xl border-2 flex flex-col items-center justify-center p-2 transition-all select-none overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer ${
+              onPointerDown={(e) => {
+                e.preventDefault();
+                handleHoleClick(slot.index);
+              }}
+              className={`relative h-36 sm:h-44 rounded-xl border-2 flex flex-col items-center justify-center p-2 transition-all select-none touch-none overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer ${
                 !slot.active
                   ? 'bg-[#111520] border-slate-800 hover:border-slate-700'
                   : slot.hitState === 'bonked'
@@ -404,7 +409,6 @@ export function WhackABroGame({
                           : 'bg-[#1E263D] border-slate-600 hover:border-amber-300'
               }`}
             >
-              {/* Spot location label */}
               <span className="absolute top-2 left-2.5 text-[11px] font-medium text-slate-500">
                 {slot.spotName}
               </span>
@@ -460,33 +464,20 @@ export function WhackABroGame({
                         {slot.behavior === 'dont_wake'
                           ? 'SLEEPING! DO NOT CLICK'
                           : slot.behavior === 'feed_bhaskar'
-                            ? 'FEED SAMOSA! +220'
+                            ? 'FEED SAMOSA!'
                             : slot.behavior === 'royal_abhilash'
-                              ? 'CROWN BONUS! +250'
-                              : 'BONK! +110'}
+                              ? 'CROWN BONUS!'
+                              : 'SLAP / BONK!'}
                       </div>
                     </div>
                   )}
                 </div>
               ) : (
-                <span className="text-xs text-slate-600 font-medium">
-                  Quiet...
-                </span>
+                <span className="text-xs text-slate-600 font-medium">Quiet...</span>
               )}
             </button>
           );
         })}
-      </div>
-
-      {/* Clear Rules Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400">
-        <span className="text-sky-300 font-medium">Bonk Pranksters (+110)</span>
-        <span aria-hidden="true">·</span>
-        <span className="text-amber-300 font-medium">Feed Yawning Bhaskar (+220)</span>
-        <span aria-hidden="true">·</span>
-        <span className="text-pink-300 font-medium">Abhilash Tiara Bonus (+250)</span>
-        <span aria-hidden="true">·</span>
-        <span className="text-rose-400 font-medium">Skip Sleeping Bros (-150)</span>
       </div>
     </div>
   );

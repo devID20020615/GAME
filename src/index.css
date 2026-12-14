@@ -9,9 +9,12 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #111520;
+    background-color: #101420;
+    background-image: radial-gradient(rgba(251, 191, 36, 0.05) 1px, transparent 1px);
+    background-size: 24px 24px;
     color: #F5F2EB;
     overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4 {
@@ -22,6 +25,38 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Tactile comic-arcade panel & pressable button depth */
+.arcade-panel {
+  background-color: #182035;
+  border: 2px solid #334155;
+  box-shadow: 0 5px 0 #090C14;
+}
+
+.arcade-btn-primary {
+  box-shadow: 0 4px 0 #B45309;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+}
+
+.arcade-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #B45309;
+}
+
+.arcade-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #B45309;
+}
+
+.arcade-btn-secondary {
+  box-shadow: 0 3px 0 #090C14;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.arcade-btn-secondary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #090C14;
 }
 
 @keyframes bobble-float {
@@ -35,7 +70,7 @@
 
 @keyframes bonk-pop {
   0% {
-    transform: scale(1.25, 0.72) rotate(-8deg);
+    transform: scale(1.26, 0.7) rotate(-8deg);
   }
   45% {
     transform: scale(0.86, 1.18) rotate(5deg);

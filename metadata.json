@@ -1,0 +1,6 @@
+{
+  "name": "Squad Chaos",
+  "description": "A hilarious slapstick arcade game starring Bishal, Bhaskar, Arnab, Abhilash, and Devid in midnight hostel mayhem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
